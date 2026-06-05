@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // --- Primitives & Globals ---
+    
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'ADMIN') ||
+        request.auth.token.email == 'achavezsalva@gmail.com'
+      );
+    }
+
+    function isInstructor() {
+      return isSignedIn() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'INSTRUCTOR') ||
+        isAdmin()
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.fullName is string && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() <= 255 &&
+             data.role in ['ADMIN', 'INSTRUCTOR', 'STUDENT', 'EMPLOYER'] &&
+             data.createdAt is string;
+    }
+
+    function isValidCourse(data) {
+      return data.title is string && data.title.size() <= 200 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.isPublished is bool &&
+             (data.price == null || data.price is number);
+    }
+
+    function isValidQuiz(data) {
+      return data.title is string && data.title.size() <= 200 &&
+             data.questions is list &&
+             data.passingScore is number;
+    }
+
+    function isValidSubmission(data) {
+      return data.userId == request.auth.uid &&
+             data.type in ['QUIZ', 'ASSIGNMENT'] &&
+             data.submittedAt == request.time;
+    }
+
+    function isValidSubscription(data) {
+      return data.userId is string &&
+             data.plan in ['FREE', 'PRO', 'PREMIUM'] &&
+             data.status in ['ACTIVE', 'EXPIRED', 'CANCELLED'];
+    }
+
+    // --- Match Blocks ---
+
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin(); 
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isAdmin() || 
+                    (isOwner(userId) && 
+                     !incoming().diff(existing()).affectedKeys().hasAny(['role', 'email', 'id', 'createdAt']));
+      allow delete: if isAdmin();
+    }
+
+    match /courses/{courseId} {
+      allow read: if true; 
+      allow list: if true; 
+      allow create: if isInstructor() && isValidCourse(incoming());
+      allow update: if isInstructor() && (
+                      existing().instructorId == request.auth.uid || 
+                      incoming().diff(existing()).affectedKeys().hasOnly(['enrollmentCount'])
+                    );
+      allow delete: if isInstructor() && existing().instructorId == request.auth.uid;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow list: if true;
+      allow write: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isAdmin() || isSignedIn(); // Allow students to list their own via filtered query
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow delete: if isAdmin() || (isSignedIn() && isOwner(existing().userId));
+    }
+
+    match /ai_conversations/{convId} {
+      allow read: if isOwner(existing().userId);
+      allow create: if isVerified() && incoming().userId == request.auth.uid;
+      allow update: if isOwner(existing().userId) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'updatedAt']);
+    }
+
+    match /quizzes/{quizId} {
+      allow read: if true;
+      allow write: if isAdmin(); // Only admins/instructors can create/edit quizzes
+    }
+
+    match /submissions/{subId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidSubmission(incoming());
+      allow update: if isAdmin(); // Only admins can grade
+    }
+
+    match /subscriptions/{subId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isAdmin(); // Managed by system or admin
+    }
+
+    match /transactions/{txId} {
+      allow read: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isAdmin(); // Only admin/system logs transactions
+    }
+  }
+}

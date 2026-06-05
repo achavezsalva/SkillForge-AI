@@ -1,0 +1,6 @@
+{
+  "name": "SkillForge AI",
+  "description": "SkillForge AI: Learn. Build. Earn. The Filipino-first AI Learning Ecosystem for digital careers, featuring AI Tutors, Career Roadmaps, and Portfolio Builders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

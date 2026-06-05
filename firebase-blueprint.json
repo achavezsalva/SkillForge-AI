@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Public and private profile data for students and instructors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Firebase UID" },
+        "email": { "type": "string", "format": "email" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "INSTRUCTOR", "STUDENT"] },
+        "avatarUrl": { "type": "string", "format": "uri" },
+        "learningStreak": { "type": "number" },
+        "lastActivityAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Metadata for learning paths.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "instructorId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "isPublished": { "type": "boolean" },
+        "price": { "type": "number", "description": "Price in PHP" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Assessment metadata and questions.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "string" },
+        "title": { "type": "string" },
+        "questions": { "type": "array" },
+        "passingScore": { "type": "number" }
+      }
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student attempts at quizzes or assignments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "entityId": { "type": "string" },
+        "type": { "type": "string", "enum": ["QUIZ", "ASSIGNMENT"] },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "GRADED"] },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "User access tier and billing status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "PREMIUM"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "CANCELLED"] },
+        "currentPeriodEnd": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Payment logs for auditing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["PHP", "USD"] },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "PENDING"] },
+        "provider": { "type": "string", "enum": ["GCASH", "MAYA", "PAYPAL", "STRIPE"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Tracks student progress in a course.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "progress": { "type": "number", "description": "Percentage 0-100" },
+        "completedLessonIds": { "type": "array" },
+        "enrolledAt": { "type": "string", "format": "date-time" },
+        "lastAccessedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AIConversation": {
+      "title": "AI Conversation",
+      "description": "Persistent chat logs between user and AI Tutor.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "messages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Course catalog"
+    },
+    "/courses/{courseId}/lessons/{lessonId}": {
+      "schema": { "$ref": "entities/Lesson" },
+      "description": "Lessons within a course"
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": "Enrollment",
+      "description": "Active student enrollments"
+    },
+    "/quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Quizzes for courses"
+    },
+    "/submissions/{submissionId}": {
+      "schema": "Submission",
+      "description": "Student quiz/assignment submissions"
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": "Subscription",
+      "description": "User subscription plans"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Financial transaction logs"
+    },
+    "/ai_conversations/{conversationId}": {
+      "schema": "AIConversation",
+      "description": "Tutor chat history"
+    }
+  }
+}
