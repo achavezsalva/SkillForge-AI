@@ -128,8 +128,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
 
             <div className="p-8">
               <div className="flex justify-center mb-6">
-                <div className="w-12 h-12 bg-white rounded flex items-center justify-center">
-                  <span className="font-black text-black text-xl">SF</span>
+                <div className="w-16 h-16 rounded-2xl bg-forge-bg overflow-hidden flex items-center justify-center border border-forge-orange/20 shadow-[0_0_20px_rgba(255,152,0,0.1)]">
+                  <img src="/android-chrome-192x192.png" alt="SkillForge" className="w-12 h-12 rounded-xl" />
                 </div>
               </div>
 
