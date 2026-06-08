@@ -128,6 +128,15 @@ export const courseService = {
     }
   },
 
+  async updateCourse(courseId: string, updates: Partial<Course>): Promise<void> {
+    const path = `courses/${courseId}`;
+    try {
+      await updateDoc(doc(db, 'courses', courseId), updates);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  },
+
   async deleteCourse(courseId: string): Promise<void> {
     const path = `courses/${courseId}`;
     try {
@@ -178,6 +187,49 @@ export const courseService = {
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, path);
       return '';
+    }
+  },
+
+  async createLesson(courseId: string, lesson: Omit<Lesson, 'id' | 'courseId'>): Promise<string> {
+    const path = `courses/${courseId}/lessons`;
+    try {
+      const newLesson = { ...lesson, courseId };
+      const docRef = await addDoc(collection(db, path), newLesson);
+      return docRef.id;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, path);
+      return '';
+    }
+  },
+
+  async updateLesson(courseId: string, lessonId: string, updates: Partial<Lesson>): Promise<void> {
+    const path = `courses/${courseId}/lessons/${lessonId}`;
+    try {
+      await updateDoc(doc(db, 'courses', courseId, 'lessons', lessonId), updates);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  },
+
+  async deleteLesson(courseId: string, lessonId: string): Promise<void> {
+    const path = `courses/${courseId}/lessons/${lessonId}`;
+    try {
+      await deleteDoc(doc(db, 'courses', courseId, 'lessons', lessonId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, path);
+    }
+  },
+
+  async addModule(courseId: string, module: { title: string; description?: string; sortOrder: number }): Promise<void> {
+    const path = `courses/${courseId}`;
+    try {
+      const moduleId = Math.random().toString(36).substring(2, 9);
+      const newModule = { ...module, id: moduleId, lessonIds: [] };
+      await updateDoc(doc(db, 'courses', courseId), {
+        modules: arrayUnion(newModule)
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
     }
   }
 };

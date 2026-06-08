@@ -88,7 +88,7 @@ async function startServer() {
         }
       });
       
-      const roadmapData = JSON.parse(response.text);
+      const roadmapData = JSON.parse(response.text || '{}');
       res.json(roadmapData);
     } catch (error: any) {
       console.error('AI Roadmap Error:', error);

@@ -64,8 +64,8 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
                 needsUpdate = true;
               }
 
-              if (!profile.fullName || profile.fullName === 'Forge User' || profile.fullName === 'Apprentice') {
-                updatedProfile.fullName = isTargetAdmin ? 'Administrator' : 'Course Instructor';
+              if (!profile.fullName || profile.fullName === 'Forge User' || profile.fullName === 'Apprentice' || profile.fullName === 'System Admin' || profile.fullName === 'Administrator') {
+                updatedProfile.fullName = currentUser.displayName || (isTargetAdmin ? 'Administrator' : 'Course Instructor');
                 needsUpdate = true;
               }
 
@@ -86,7 +86,7 @@ export function FirebaseProvider({ children }: { children: React.ReactNode }) {
             const newProfile: UserProfile = {
               id: currentUser.uid,
               email: currentUser.email || '',
-              fullName: isAdmin ? 'System Admin' : (isInstructor ? 'Course Instructor' : (currentUser.displayName || currentUser.email?.split('@')[0] || 'Forge User')),
+              fullName: currentUser.displayName || (isAdmin ? (currentUser.email?.split('@')[0] || 'Administrator') : (isInstructor ? 'Course Instructor' : (currentUser.email?.split('@')[0] || 'Forge User'))),
               username: isAdmin ? 'achavezsalva' : (currentUser.email?.split('@')[0] || 'user'),
               role: isAdmin ? 'ADMIN' : (isInstructor ? 'INSTRUCTOR' : 'STUDENT'),
               avatarUrl: currentUser.photoURL || null,

@@ -2,7 +2,7 @@
  * SkillForge AI - Core Type Definitions
  */
 
-export type UserRole = 'ADMIN' | 'INSTRUCTOR' | 'STUDENT' | 'EMPLOYER';
+export type UserRole = 'ADMIN' | 'INSTRUCTOR' | 'STUDENT' | 'EMPLOYER' | 'INVESTOR';
 
 export interface Category {
   id: string;
@@ -93,11 +93,19 @@ export interface MentorReport {
   updatedAt: string;
 }
 
+export interface CourseCustomField {
+  name: string;
+  value: string;
+}
+
 export interface Course {
   id: string;
   instructorId: string;
   title: string;
   description: string;
+  whatYouWillLearn?: string;
+  whoThisCourseIsFor?: string;
+  courseOutcome?: string;
   longDescription?: string;
   category: string;
   thumbnailUrl?: string;
@@ -105,6 +113,7 @@ export interface Course {
   isPublished: boolean;
   price: number;
   modules?: CourseModule[];
+  customFields?: CourseCustomField[];
   createdAt: string;
 }
 
@@ -354,4 +363,13 @@ export interface AISkillMetric {
   name: string;
   score: number; // 0-100
   trend: 'up' | 'down' | 'neutral';
+}
+
+export interface FounderInfo {
+  name: string;
+  role: string;
+  company: string;
+  bio: string;
+  imageUrl: string;
+  updatedAt: string;
 }

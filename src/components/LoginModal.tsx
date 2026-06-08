@@ -17,7 +17,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'STUDENT' | 'INSTRUCTOR'>('STUDENT');
+  const [selectedRole, setSelectedRole] = useState<'STUDENT' | 'INSTRUCTOR' | 'INVESTOR'>('STUDENT');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -153,7 +153,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                   <>
                     <div className="space-y-2 mb-4">
                       <label className="text-[9px] uppercase font-bold text-forge-text-dim tracking-widest">Select Path</label>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-3 gap-3">
                         <RoleButton 
                           active={selectedRole === 'STUDENT'} 
                           onClick={() => setSelectedRole('STUDENT')}
@@ -163,6 +163,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
                           active={selectedRole === 'INSTRUCTOR'} 
                           onClick={() => setSelectedRole('INSTRUCTOR')}
                           label="Instructor"
+                        />
+                        <RoleButton 
+                          active={selectedRole === 'INVESTOR'} 
+                          onClick={() => setSelectedRole('INVESTOR')}
+                          label="Investor"
                         />
                       </div>
                     </div>

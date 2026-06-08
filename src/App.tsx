@@ -61,6 +61,7 @@ import { AutomationStudio } from './components/AutomationStudio';
 import { BusinessOS } from './components/BusinessOS';
 
 import { InstructorDashboard } from './components/InstructorDashboard';
+import { CourseContentManager } from './components/CourseContentManager';
 import { DesignSystem } from './components/DesignSystem';
 import { AITutorInteraction } from './components/AITutorInteraction';
 import { CareerHub } from './components/CareerHub';
@@ -70,15 +71,12 @@ import FuturisticDashboard from './components/FuturisticDashboard';
 import FuturisticSidebar from './components/FuturisticSidebar';
 
 import { ThemeProvider } from './contexts/ThemeContext';
-import { ThemeSwitcher } from './components/ThemeSwitcher';
-
 import { AuthTransition } from './components/AuthTransition';
 
 export default function App() {
   return (
     <ThemeProvider>
       <AppContent />
-      <ThemeSwitcher />
     </ThemeProvider>
   );
 }
@@ -91,7 +89,7 @@ function AppContent() {
   const [input, setInput] = useState('');
   const [isAsking, setIsAsking] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [activeTab, setActiveTab] = useState<'LANDING' | 'dashboard' | 'learning-hub' | 'CATALOG' | 'LESSON' | 'ROADMAP' | 'ADMIN' | 'INVESTOR' | 'MARKETPLACE' | 'PROJECTS' | 'community' | 'MENTOR' | 'TALENT_CLOUD' | 'RECRUITER' | 'INCUBATOR' | 'AUTOMATION' | 'BUSINESS_OS' | 'TUTOR_HUB' | 'DESIGN' | 'CAREER' | 'TUTOR' | 'paths'>('LANDING');
+  const [activeTab, setActiveTab] = useState<'LANDING' | 'dashboard' | 'learning-hub' | 'CATALOG' | 'LESSON' | 'ROADMAP' | 'ADMIN' | 'INVESTOR' | 'MARKETPLACE' | 'PROJECTS' | 'community' | 'MENTOR' | 'TALENT_CLOUD' | 'RECRUITER' | 'INCUBATOR' | 'AUTOMATION' | 'BUSINESS_OS' | 'TUTOR_HUB' | 'DESIGN' | 'CAREER' | 'TUTOR' | 'paths' | 'COURSE_EDITOR'>('LANDING');
 
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -137,6 +135,7 @@ function AppContent() {
                   user?.email === 'achavezsalva@gmail.com';
   const isInstructor = userProfile?.role === 'INSTRUCTOR' || 
                        user?.email === 'artchiechavez0803@gmail.com';
+  const isInvestor = userProfile?.role === 'INVESTOR';
 
   useEffect(() => {
     if (!loading && !user && activeTab !== 'LANDING') {
@@ -150,7 +149,9 @@ function AppContent() {
         setActiveTab('ADMIN');
       } else if (isInstructor && activeTab === 'LANDING') {
         setActiveTab('TUTOR_HUB');
-      } else if (!isAdmin && !isInstructor && activeTab === 'LANDING') {
+      } else if (isInvestor && activeTab === 'LANDING') {
+        setActiveTab('INVESTOR');
+      } else if (!isAdmin && !isInstructor && !isInvestor && activeTab === 'LANDING') {
         setActiveTab('dashboard');
       }
     }
@@ -173,7 +174,7 @@ function AppContent() {
     };
     
     if (!loading) fetchData();
-  }, [loading, user]);
+  }, [loading, user, activeTab]);
 
   const handleLessonLaunch = async (courseId: string) => {
     const course = courses.find(c => c.id === courseId);
@@ -307,11 +308,15 @@ function AppContent() {
       {user && activeTab !== 'LANDING' && (
         <FuturisticSidebar 
           activeTab={activeTab}
-          setActiveTab={(tab) => setActiveTab(tab as any)}
+          setActiveTab={(tab) => {
+            if (tab === 'CATALOG') setSelectedCourse(null);
+            setActiveTab(tab as any);
+          }}
           userProfile={userProfile}
           onLogout={handleLogout}
           isAdmin={isAdmin}
           isInstructor={isInstructor}
+          isInvestor={isInvestor}
         />
       )}
 
@@ -356,8 +361,21 @@ function AppContent() {
               onExplore={() => setActiveTab('CATALOG')}
               onCareerHub={() => setActiveTab('CAREER')}
             />
-          ) : activeTab === 'TUTOR_HUB' && isInstructor ? (
-            <InstructorDashboard />
+          ) : (activeTab === 'TUTOR_HUB' || (activeTab === 'dashboard' && isInstructor)) && isInstructor ? (
+            <InstructorDashboard 
+              onManageContent={(course) => {
+                setSelectedCourse(course);
+                setActiveTab('COURSE_EDITOR');
+              }}
+            />
+          ) : activeTab === 'COURSE_EDITOR' && selectedCourse && isInstructor ? (
+            <CourseContentManager 
+              course={selectedCourse}
+              onBack={() => {
+                setSelectedCourse(null);
+                setActiveTab('TUTOR_HUB');
+              }}
+            />
           ) : activeTab === 'DESIGN' ? (
             <DesignSystem />
           ) : activeTab === 'CAREER' ? (
@@ -408,18 +426,53 @@ function AppContent() {
             />
           ) : (activeTab === 'dashboard' || activeTab === 'learning-hub' || activeTab === 'paths') ? (
             <FuturisticDashboard 
+              viewMode={activeTab === 'paths' ? 'PATHS_ONLY' : 'FULL'}
               onNavigate={(tab) => setActiveTab(tab as any)} 
               userProfile={userProfile}
+              enrollments={enrollments}
+              courses={courses}
+              onLaunchCourse={handleLessonLaunch}
             />
+          ) : activeTab === 'CATALOG' ? (
+            <div className="flex flex-col gap-10 max-w-6xl mx-auto pb-20">
+              {selectedCourse ? (
+                <CourseEnrollmentFlow 
+                  course={selectedCourse}
+                  onEnroll={handleEnroll}
+                  onBack={() => setSelectedCourse(null)}
+                  isEnrolled={enrollments.some(e => e.courseId === selectedCourse.id)}
+                />
+              ) : (
+                <>
+                  <div className="flex justify-between items-end">
+                    <div>
+                      <h2 className="text-4xl font-black text-white mb-2 uppercase tracking-tighter">SkillForge AI Catalog</h2>
+                      <p className="text-forge-text-dim">High-standard certification programs optimized by AI.</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    {courses.map(course => (
+                      <CourseCard 
+                        key={course.id} 
+                        course={course} 
+                        onEnroll={() => setSelectedCourse(course)} 
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           ) : (
             <div className="flex flex-col gap-10 max-w-6xl mx-auto">
               <div className="flex justify-between items-end">
                 <div>
-                  <h2 className="text-4xl font-black text-white mb-2 uppercase tracking-tighter">SkillForge AI Catalog</h2>
-                  <p className="text-forge-text-dim">High-standard certification programs optimized by AI.</p>
+                  <h2 className="text-4xl font-black text-white mb-2 uppercase tracking-tighter text-glow">SkillForge Intelligence</h2>
+                  <p className="text-forge-text-dim">Accessing unauthorized sectors...</p>
                 </div>
               </div>
-              <CourseEnrollmentFlow onEnroll={handleEnroll} />
+              <div className="p-20 text-center glass-card border border-white/5 rounded-3xl">
+                <p className="text-forge-text-muted italic">Sector synchronization in progress. Please use the navigation module.</p>
+              </div>
             </div>
           )}
         </main>

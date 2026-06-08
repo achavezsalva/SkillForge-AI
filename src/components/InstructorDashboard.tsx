@@ -6,10 +6,15 @@ import { courseService } from '../services/courseService';
 import { Course } from '../types';
 import { CourseFormModal } from './CourseFormModal';
 
-export const InstructorDashboard: React.FC = () => {
+export const InstructorDashboard: React.FC<{
+  onManageContent: (course: Course) => void
+}> = ({ onManageContent }) => {
   const { user } = useFirebase();
   const [courses, setCourses] = useState<Course[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [courseToDelete, setCourseToDelete] = useState<Course | null>(null);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,27 +35,55 @@ export const InstructorDashboard: React.FC = () => {
     fetchCourses();
   }, [user]);
 
-  const handleCreateCourse = async (courseData: any) => {
+  const handleEditClick = (course: Course) => {
+    setEditingCourse(course);
+    setIsFormOpen(true);
+  };
+
+  const handleDeleteClick = (course: Course) => {
+    setCourseToDelete(course);
+    setIsDeleteModalOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!courseToDelete) return;
+    try {
+      await courseService.deleteCourse(courseToDelete.id);
+      setCourses(prev => prev.filter(c => c.id !== courseToDelete.id));
+      setIsDeleteModalOpen(false);
+      setCourseToDelete(null);
+    } catch (err: any) {
+      console.error('Error deleting course', err);
+      setError('Failed to delete course.');
+    }
+  };
+
+  const handleFormSubmit = async (courseData: any) => {
     if (!user) return;
     setIsSubmitting(true);
     setError(null);
     try {
-      const courseId = await courseService.createCourse({
-        ...courseData,
-        instructorId: user.uid,
-        enrollmentCount: 0,
-        isPublished: true
-      });
-      
-      if (!courseId) {
-        throw new Error('Failed to create course. Please check all fields.');
+      if (editingCourse) {
+        await courseService.updateCourse(editingCourse.id, courseData);
+      } else {
+        const courseId = await courseService.createCourse({
+          ...courseData,
+          instructorId: user.uid,
+          enrollmentCount: 0,
+          isPublished: true
+        });
+        
+        if (!courseId) {
+          throw new Error('Failed to create course. Please check all fields.');
+        }
       }
 
       const updated = await courseService.getInstructorCourses(user.uid);
       setCourses(updated);
       setIsFormOpen(false);
+      setEditingCourse(null);
     } catch (err: any) {
-      console.error('Error creating course', err);
+      console.error('Error submitting course', err);
       setError(err.message || 'Operation failed. System refusal detected.');
     } finally {
       setIsSubmitting(false);
@@ -124,7 +157,13 @@ export const InstructorDashboard: React.FC = () => {
                     </div>
                  ) : (
                     courses.map(course => (
-                       <InstructorCourseRow key={course.id} course={course} />
+                       <InstructorCourseRow 
+                         key={course.id} 
+                         course={course} 
+                         onEdit={() => handleEditClick(course)}
+                         onDelete={() => handleDeleteClick(course)}
+                         onManage={() => onManageContent(course)}
+                       />
                     ))
                  )}
               </div>
@@ -134,9 +173,74 @@ export const InstructorDashboard: React.FC = () => {
 
       <CourseFormModal 
         isOpen={isFormOpen} 
-        onClose={() => setIsFormOpen(false)} 
-        onSubmit={handleCreateCourse} 
+        onClose={() => {
+          setIsFormOpen(false);
+          setEditingCourse(null);
+        }} 
+        onSubmit={handleFormSubmit} 
+        initialData={editingCourse}
       />
+
+      <DeleteConfirmationModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setCourseToDelete(null);
+        }}
+        onConfirm={confirmDelete}
+        courseTitle={courseToDelete?.title || ''}
+      />
+    </div>
+  );
+};
+
+const DeleteConfirmationModal: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  courseTitle: string;
+}> = ({ isOpen, onClose, onConfirm, courseTitle }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+      />
+      <motion.div 
+        initial={{ scale: 0.95, opacity: 0, y: 20 }}
+        animate={{ scale: 1, opacity: 1, y: 0 }}
+        className="relative w-full max-w-md bg-forge-bg border border-red-500/30 p-8 rounded-2xl shadow-2xl shadow-red-500/10"
+      >
+        <div className="flex flex-col items-center text-center">
+          <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mb-6">
+            <Trash2 className="w-8 h-8 text-red-500" />
+          </div>
+          <h2 className="text-xl font-bold text-white uppercase tracking-widest mb-2">Initiate Deletion?</h2>
+          <p className="text-forge-text-dim text-sm italic mb-8">
+            This operation will permanently purge <span className="text-white font-bold">"{courseTitle}"</span> from the archives. This logic cannot be reversed.
+          </p>
+          
+          <div className="flex w-full gap-4">
+            <button 
+              onClick={onClose}
+              className="flex-1 bg-white/5 border border-white/10 text-white py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-white/10 transition-all rounded-xl"
+            >
+              Abeyance
+            </button>
+            <button 
+              onClick={onConfirm}
+              className="flex-1 bg-red-500 text-white py-3 text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all rounded-xl shadow-lg shadow-red-500/20"
+            >
+              Purge Logic
+            </button>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 };
@@ -153,7 +257,12 @@ const MetricRow: React.FC<{ icon: React.ReactNode, label: string, value: string 
   );
 };
 
-const InstructorCourseRow: React.FC<{ course: Course }> = ({ course }) => {
+const InstructorCourseRow: React.FC<{ 
+  course: Course, 
+  onEdit: () => void,
+  onDelete: () => void,
+  onManage: () => void
+}> = ({ course, onEdit, onDelete, onManage }) => {
    return (
     <div className="p-6 flex items-center justify-between group hover:bg-white/[0.02] transition-all">
        <div className="flex items-center gap-6">
@@ -172,14 +281,23 @@ const InstructorCourseRow: React.FC<{ course: Course }> = ({ course }) => {
           </div>
        </div>
        <div className="flex items-center gap-4">
-          <button className="p-2 text-forge-text-dim hover:text-white transition-colors">
+          <button 
+            onClick={onEdit}
+            className="p-2 text-forge-text-dim hover:text-white transition-colors"
+          >
              <Edit className="w-4 h-4 text-forge-cyan/60" />
           </button>
-          <button className="p-2 text-forge-text-dim hover:text-white transition-colors">
+          <button 
+            onClick={onDelete}
+            className="p-2 text-forge-text-dim hover:text-white transition-colors"
+          >
              <Trash2 className="w-4 h-4 text-red-500/60" />
           </button>
           <div className="h-6 w-[1px] bg-white/5 mx-2"></div>
-          <button className="flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 text-[10px] font-bold text-white uppercase tracking-widest hover:border-forge-cyan hover:text-forge-cyan transition-all rounded-lg">
+          <button 
+            onClick={onManage}
+            className="flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 text-[10px] font-bold text-white uppercase tracking-widest hover:border-forge-cyan hover:text-forge-cyan transition-all rounded-lg"
+          >
              <Send className="w-3 h-3" /> Manage Content
           </button>
        </div>

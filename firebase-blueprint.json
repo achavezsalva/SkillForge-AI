@@ -103,9 +103,27 @@
         "messages": { "type": "array" },
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "FounderInfo": {
+      "title": "Founder Info",
+      "description": "Information about the founder of SkillForge.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "company": { "type": "string" },
+        "bio": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "company", "bio", "imageUrl"]
     }
   },
   "firestore": {
+    "/system_settings/{settingId}": {
+      "schema": "FounderInfo",
+      "description": "System-wide settings and site content"
+    },
     "/users/{userId}": {
       "schema": "User",
       "description": "User profiles"

@@ -50,7 +50,7 @@ export const RoadmapView: React.FC<RoadmapViewProps> = ({ roadmap, onBack }) => 
                   </div>
                 </div>
                 
-                <p className="text-forge-text-muted text-sm leading-relaxed mb-6">
+                <p className="text-forge-text-muted text-sm leading-relaxed mb-6 text-justify">
                   {step.description}
                 </p>
 

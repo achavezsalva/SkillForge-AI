@@ -37,37 +37,36 @@ export const DesignSystem: React.FC = () => {
 
       {/* Colors */}
       <section>
-        <SectionHeader title="Color Palette" icon={<Palette className="w-5 h-5" />} />
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6 mt-12">
-          <ColorSwatch name="Molten Orange" value="#F27D26" variable="forge-orange" />
-          <ColorSwatch name="Forge Black" value="#050505" variable="forge-bg" />
-          <ColorSwatch name="Substrate Gray" value="#0d0d0d" variable="forge-card" />
-          <ColorSwatch name="Iron Border" value="#1a1a1a" variable="forge-border" />
-          <ColorSwatch name="Success Emerald" value="#10B981" variable="forge-success" />
-          <ColorSwatch name="Alert Crimson" value="#EF4444" variable="forge-error" />
+        <SectionHeader title="Core Ecosystem Palette" icon={<Palette className="w-5 h-5" />} />
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mt-12">
+          <ColorSwatch name="Molten Orange" value="#FF9100" variable="forge-orange" />
+          <ColorSwatch name="Forge Cyan" value="#00E5FF" variable="forge-cyan" />
+          <ColorSwatch name="Deep Purple" value="#7C3AED" variable="forge-purple" />
+          <ColorSwatch name="Forge Black" value="#050816" variable="forge-bg" />
+          <ColorSwatch name="Succes Emerald" value="#00FFA3" variable="forge-green" />
         </div>
       </section>
 
       {/* Typography */}
       <section>
-        <SectionHeader title="Typography" icon={<Type className="w-5 h-5" />} />
-        <div className="space-y-12 mt-12">
-          <div className="border-b border-forge-border pb-8">
-            <p className="text-[10px] uppercase font-black tracking-widest text-forge-orange mb-4">Display Heading / Outfit ExtraBold</p>
-            <h2 className="text-7xl font-display font-extrabold tracking-tighter uppercase text-white leading-none">
-              SKILLFORGE ACADEMY
+        <SectionHeader title="Neural Typography" icon={<Type className="w-5 h-5" />} />
+        <div className="space-y-16 mt-12">
+          <div className="border-b border-forge-border pb-10">
+            <p className="text-[10px] uppercase font-black tracking-widest text-forge-cyan mb-4">Display Heading / Space Grotesk Bold</p>
+            <h2 className="text-7xl font-display font-bold tracking-tighter uppercase text-white leading-none">
+              SYNCHRONIZE MASTER_
             </h2>
           </div>
-          <div className="border-b border-forge-border pb-8">
-            <p className="text-[10px] uppercase font-black tracking-widest text-forge-orange mb-4">Serif Accent / Playfair Display Italic</p>
-            <p className="text-4xl font-serif italic text-white/90">
-              The union of human expertise and artificial intelligence.
+          <div className="border-b border-forge-border pb-10">
+            <p className="text-[10px] uppercase font-black tracking-widest text-forge-cyan mb-4">Standard Body / Inter Medium</p>
+            <p className="text-4xl font-sans text-white/90 tracking-tight leading-tight">
+              Bridging the gap between human creativity and autonomous execution.
             </p>
           </div>
-          <div className="border-b border-forge-border pb-8">
-            <p className="text-[10px] uppercase font-black tracking-widest text-forge-orange mb-4">Body Mono / JetBrains Mono</p>
-            <p className="text-lg font-mono text-forge-text-muted max-w-3xl">
-              Precision is speed. Speed is mastery. Every line of code, every design token, every lesson module is forged with a single goal: excellence.
+          <div className="border-b border-forge-border pb-10">
+            <p className="text-[10px] uppercase font-black tracking-widest text-forge-cyan mb-4">Technical Mono / JetBrains Mono</p>
+            <p className="text-lg font-mono text-forge-text-muted max-w-4xl leading-relaxed">
+              Precision is the baseline. We build for performance, security, and scalability. Every token in the Forge is weighted for impact.
             </p>
           </div>
         </div>
@@ -79,11 +78,11 @@ export const DesignSystem: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-20 mt-12">
           {/* Buttons */}
           <div className="space-y-8">
-            <h4 className="text-xs font-black uppercase tracking-widest text-white border-l-2 border-forge-orange pl-4">Standard Actions</h4>
+            <h4 className="text-xs font-black uppercase tracking-widest text-white border-l-2 border-forge-cyan pl-4">Standard Actions</h4>
             <div className="flex flex-wrap gap-4">
-              <button className="bg-forge-orange text-black px-8 py-3 text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-forge-orange/10">Primary Action</button>
-              <button className="border border-forge-border text-white px-8 py-3 text-[10px] font-black uppercase tracking-widest hover:border-forge-orange transition-all">Secondary Action</button>
-              <button className="bg-white/5 border border-white/10 text-forge-text-dim px-8 py-3 text-[10px] font-black uppercase tracking-widest hover:text-white transition-all">Ghost Action</button>
+              <button className="bg-forge-cyan text-black px-8 py-3 text-[10px] font-black uppercase tracking-widest hover:neon-glow-cyan transition-all shadow-xl shadow-forge-cyan/10">Primary Action</button>
+              <button className="border border-forge-border text-white px-8 py-3 text-[10px] font-black uppercase tracking-widest hover:border-forge-cyan transition-all">Secondary Action</button>
+              <button className="bg-forge-orange text-black px-8 py-3 text-[10px] font-black uppercase tracking-widest">Accent Action</button>
             </div>
           </div>
 

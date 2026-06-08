@@ -94,50 +94,57 @@ export const RecentActivity: React.FC<RecentActivityProps> = ({ courses }) => {
 
   if (loading) {
     return (
-      <div className="bg-forge-card border border-forge-border p-8 text-center animate-pulse">
-        <p className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest italic">Syncing Pulse...</p>
+      <div className="glass-card border border-white/5 p-12 text-center animate-pulse rounded-3xl">
+        <p className="text-[10px] uppercase font-black text-forge-cyan tracking-[0.6em] italic animate-pulse">Syncing Pulse Track...</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-forge-card border border-forge-border overflow-hidden">
-      <div className="p-6 border-b border-forge-border bg-[#111] flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Zap className="w-5 h-5 text-forge-orange" />
-          <h3 className="text-sm font-bold text-white uppercase tracking-widest">Platform Pulse</h3>
+    <div className="glass-card border border-white/5 overflow-hidden rounded-3xl relative">
+      <div className="absolute inset-0 cyber-grid opacity-[0.05] pointer-events-none" />
+      
+      <div className="p-8 border-b border-white/5 glass-header flex items-center justify-between relative z-10">
+        <div className="flex items-center gap-4">
+          <div className="p-2 bg-forge-orange-soft rounded-lg">
+            <Zap className="w-5 h-5 text-forge-orange" />
+          </div>
+          <div>
+            <h3 className="text-sm font-display font-black text-white uppercase tracking-[0.2em]">Platform Pulse</h3>
+            <p className="text-[9px] text-forge-text-dim font-black uppercase tracking-widest mt-0.5">Real-time Stream</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span className="text-[9px] uppercase font-bold text-emerald-500 tracking-wider">Live System Sync</span>
+        <div className="flex items-center gap-3 px-3 py-1.5 glass rounded-full border border-forge-green/20">
+          <span className="w-2 h-2 rounded-full bg-forge-green animate-pulse shadow-[0_0_8px_#00FFA3]"></span>
+          <span className="text-[9px] uppercase font-mono font-black text-forge-green tracking-widest">LIVE_SYNC_X</span>
         </div>
       </div>
 
-      <div className="divide-y divide-forge-border/30">
+      <div className="divide-y divide-white/5 relative z-10">
         {activities.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-xs text-forge-text-muted italic">Static waters. No recent activity detected.</p>
+          <div className="p-16 text-center">
+            <p className="text-xs text-forge-text-muted font-medium italic opacity-40">Static waters. No recent activity detected in this sector.</p>
           </div>
         ) : (
           activities.map((activity) => (
-            <div key={activity.id} className="p-5 hover:bg-white/[0.02] transition-colors group">
-              <div className="flex items-start gap-4">
-                <div className={`p-2 rounded border ${
+            <div key={activity.id} className="p-6 hover:bg-white/[0.03] transition-all group cursor-default">
+              <div className="flex items-start gap-5">
+                <div className={`p-3 rounded-2xl border transition-all group-hover:scale-110 ${
                     activity.type === 'SIGNUP' 
-                    ? 'bg-blue-500/5 border-blue-500/20 text-blue-400' 
-                    : 'bg-forge-orange/5 border-forge-orange/20 text-forge-orange'
+                    ? 'bg-forge-cyan-soft border-forge-cyan/20 text-forge-cyan neon-border-cyan' 
+                    : 'bg-forge-orange-soft border-forge-orange/20 text-forge-orange neon-border-orange'
                   }`}>
-                  {activity.type === 'SIGNUP' ? <UserPlus className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                  {activity.type === 'SIGNUP' ? <UserPlus className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex justify-between items-start mb-1">
-                    <p className="text-xs font-bold text-white uppercase tracking-tight">{activity.title}</p>
-                    <div className="flex items-center gap-1.5 text-[9px] text-forge-text-dim uppercase font-bold">
+                  <div className="flex justify-between items-start mb-2">
+                    <p className="text-xs font-display font-bold text-white uppercase tracking-wider group-hover:text-forge-cyan transition-colors">{activity.title}</p>
+                    <div className="flex items-center gap-2 text-[9px] text-forge-text-dim uppercase font-mono font-black bg-white/5 px-2 py-0.5 rounded">
                       <Clock className="w-3 h-3" />
                       {formatTime(activity.timestamp)}
                     </div>
                   </div>
-                  <p className="text-sm text-forge-text-muted truncate">
+                  <p className="text-sm text-forge-text-muted leading-relaxed font-light">
                     {activity.description}
                   </p>
                 </div>
@@ -147,9 +154,9 @@ export const RecentActivity: React.FC<RecentActivityProps> = ({ courses }) => {
         )}
       </div>
       
-      <div className="p-4 bg-black/40 border-t border-forge-border/40 text-center">
-        <button className="text-[9px] uppercase font-bold text-forge-text-dim hover:text-white transition-colors tracking-widest">
-          View full logs
+      <div className="p-6 bg-white/[0.02] border-t border-white/5 text-center relative z-10">
+        <button className="text-[10px] uppercase font-black text-forge-text-dim hover:text-forge-cyan transition-all tracking-[0.4em] hover:neon-text-cyan">
+          Access Full Access Logs
         </button>
       </div>
     </div>

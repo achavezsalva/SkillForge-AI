@@ -1,9 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Briefcase, Layout, FileUser, Edit, Eye, Save, Plus, Trash2, Award, ExternalLink, Download, X, Check, Camera, Upload, GraduationCap, Rocket } from 'lucide-react';
+import { Briefcase, Layout, FileUser, Edit, Eye, Save, Plus, Trash2, Award, ExternalLink, Download, X, Check, Camera, Upload, GraduationCap, Rocket, Loader2 } from 'lucide-react';
 import { ResumeData, ResumeExperience, ResumeEducation, Course, Enrollment, UserProfile } from '../types';
 import { User } from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import html2pdf from 'html2pdf.js';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 type CareerTab = 'RESUME' | 'PORTFOLIO';
 
@@ -21,6 +25,50 @@ export const CareerHub: React.FC<CareerHubProps> = ({ courses, enrollments, user
   const [exportStatus, setExportStatus] = useState('');
   const resumeRef = useRef<HTMLDivElement>(null);
 
+  const [resumeData, setResumeData] = useState<ResumeData>(() => {
+    const saved = localStorage.getItem('forge_resume_data');
+    let data: ResumeData;
+
+    function getDefaultData(u: User | null, up: UserProfile | null): ResumeData {
+      return {
+        id: 'res-001',
+        userId: u?.uid || 'user-001',
+        personalInfo: {
+          fullName: up?.fullName || u?.displayName || 'Student User',
+          headline: up?.role === 'INSTRUCTOR' ? 'Senior Technical Instructor' : 'Career Forge Scholar',
+          email: u?.email || 'user@skillforge.ai',
+          phone: '+63 912 345 6789',
+          location: 'Manila, PH',
+          website: 'portfolio.io',
+          github: 'github.com/forge',
+          profilePictureUrl: u?.photoURL || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200'
+        },
+        summary: 'Highly motivated student forging a career path in technical excellence. Specialized in building distributed systems and high-concurrency AI applications.',
+        skills: ['React', 'TypeScript', 'Node.js', 'Go', 'Docker', 'Kubernetes'],
+        experience: [{ id: 'exp-1', role: 'Lead Capstone Developer', company: 'SkillForge Incubator', location: 'Remote', period: 'Jan 2026 - Present', description: 'Developing industry-ready prototypes and scaling complex systems within the SkillForge ecosystem.' }],
+        education: [{ id: 'edu-1', degree: 'Elite Fullstack Certification', school: 'SkillForge Academy', period: '2025' }],
+        certifications: [],
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    if (saved) {
+      try {
+        data = JSON.parse(saved);
+        if (user && (data.personalInfo.fullName === 'Alex Chavez' || !data.userId || data.userId === 'user-001' || data.personalInfo.fullName === 'System Admin')) {
+           data.personalInfo.fullName = userProfile?.fullName || user.displayName || 'Student User';
+           data.personalInfo.email = user.email || 'user@skillforge.ai';
+           data.userId = user.uid;
+        }
+      } catch (e) {
+        data = getDefaultData(user, userProfile);
+      }
+    } else {
+      data = getDefaultData(user, userProfile);
+    }
+    return data;
+  });
+
   const handleExportPDF = async () => {
     if (!resumeRef.current || isExporting) return;
     
@@ -28,86 +76,81 @@ export const CareerHub: React.FC<CareerHubProps> = ({ courses, enrollments, user
     setExportProgress(10);
     setExportStatus('Initializing Forge...');
     
-    // Use requestAnimationFrame and a small timeout to ensure the UI has time to 
-    // render the loading state before the main thread is blocked by PDF generation.
-    requestAnimationFrame(() => {
-      setTimeout(async () => {
-        const element = resumeRef.current;
-        if (!element) {
-          setIsExporting(false);
-          return;
-        }
+    const element = resumeRef.current;
+    const filename = `SkillForge_Credential_${userProfile?.username || 'user'}_${new Date().getTime()}.pdf`;
 
-        setExportProgress(30);
-        setExportStatus('Capturing Visual Arsenal...');
+    try {
+      // Step 1: Sync to Cloud (Non-blocking)
+      if (user && userProfile) {
+         setExportStatus('Syncing State...');
+         const resumeDoc = doc(db, 'resumes', user.uid);
+         setDoc(resumeDoc, { 
+            ...resumeData,
+            userId: user.uid,
+            updatedAt: new Date().toISOString()
+         }, { merge: true }).catch(err => console.error('Persistence Delayed:', err));
+      }
+      
+      setExportProgress(30);
+      setExportStatus('Forging PDF Artifact...');
 
-        const filename = `SkillForge_Resume_${new Date().getTime()}.pdf`;
-        const opt = {
-          margin: [0, 0, 0, 0] as [number, number, number, number],
-          filename: filename,
-          image: { type: 'jpeg' as const, quality: 0.90 },
-          html2canvas: { 
-            scale: 1.2, 
-            useCORS: true,
-            logging: false,
-            allowTaint: false,
-            scrollX: 0,
-            scrollY: 0,
-            removeContainer: true // Ensures clean memory after capture
-          },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' as const, compress: true }
-        };
+      // Using html2pdf directly as it is more robust for HTML-to-PDF conversion
+      const opt = {
+        margin: 0,
+        filename: filename,
+        image: { type: 'jpeg' as const, quality: 0.95 },
+        html2canvas: { 
+          scale: 1.5, 
+          useCORS: true, 
+          logging: false,
+          scrollY: 0,
+          windowWidth: document.documentElement.offsetWidth
+        },
+        jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const, compress: true }
+      };
 
-        try {
-          setExportProgress(60);
-          setExportStatus('Generating PDF Structure...');
-          
-          // Using worker to generate Blob first for "Save As" capability
-          const worker = html2pdf().set(opt).from(element).toPdf().get('pdf');
-          
-          const pdf = await worker;
-          setExportProgress(85);
-          setExportStatus('Preparing Archive...');
+      setExportProgress(60);
+      setExportStatus('Generating Layout...');
 
-          const pdfBlob = pdf.output('blob');
+      // Execute the forge
+      await html2pdf().from(element).set(opt).save();
+      
+      setExportProgress(100);
+      setExportStatus('SAFE & SECURED');
 
-          // Check if "Save As" (File System Access API) is supported
-          if ('showSaveFilePicker' in window) {
-             setExportStatus('Awaiting Location Selection...');
-             try {
-                const handle = await (window as any).showSaveFilePicker({
-                   suggestedName: filename,
-                   types: [{
-                      description: 'PDF Document',
-                      accept: { 'application/pdf': ['.pdf'] }
-                   }]
-                });
-                const writable = await handle.createWritable();
-                await writable.write(pdfBlob);
-                await writable.close();
-                setExportStatus('Safe & Secured');
-             } catch (pickerError) {
-                // User cancelled the picker, fallback to normal download or just stop
-                console.log('Picker cancelled, falling back to default download');
-                pdf.save();
-             }
-          } else {
-             // Fallback for browsers that don't support showSaveFilePicker
-             pdf.save();
-          }
-          
-          setExportProgress(100);
-        } catch (error) {
-          console.error('PDF Forge Error:', error);
-          setExportStatus('Forge Failed');
-        } finally {
-          setTimeout(() => {
-            setIsExporting(false);
-            setExportProgress(0);
-          }, 1500);
-        }
-      }, 200);
-    });
+    } catch (error) {
+      console.error('CRITICAL: PDF Forge Error:', error);
+      setExportStatus('PDF FAILED - SAVING IMAGE...');
+      
+      try {
+        // Fallback: Save as high-quality image if PDF fails
+        const canvas = await html2canvas(element, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff'
+        });
+        
+        const dataURL = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `SkillForge_Credential_${Date.now()}.png`;
+        link.href = dataURL;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        setExportStatus('DOWNLOADED AS IMAGE');
+        setExportProgress(100);
+      } catch (fallbackError) {
+        console.error('Fallback failed:', fallbackError);
+        setExportStatus('FORGE FAILED');
+      }
+    } finally {
+      setTimeout(() => {
+        setIsExporting(false);
+        setExportProgress(0);
+        setExportStatus('');
+      }, 1500);
+    }
   };
 
   return (
@@ -149,6 +192,8 @@ export const CareerHub: React.FC<CareerHubProps> = ({ courses, enrollments, user
             enrollments={enrollments}
             user={user}
             userProfile={userProfile}
+            resumeData={resumeData}
+            setResumeData={setResumeData}
           />
         ) : (
           <PortfolioShowcase />
@@ -176,84 +221,22 @@ const ResumeBuilder: React.FC<{
   courses: Course[],
   enrollments: Enrollment[],
   user: User | null,
-  userProfile: UserProfile | null
-}> = ({ resumeRef, onExport, isExporting, exportProgress, exportStatus, courses, enrollments, user, userProfile }) => {
+  userProfile: UserProfile | null,
+  resumeData: ResumeData,
+  setResumeData: React.Dispatch<React.SetStateAction<ResumeData>>
+}> = ({ resumeRef, onExport, isExporting, exportProgress, exportStatus, courses, enrollments, user, userProfile, resumeData, setResumeData }) => {
   const [autoSaveStatus, setAutoSaveStatus] = useState<'IDLE' | 'SAVING' | 'SAVED'>('IDLE');
   const [isSyncing, setIsSyncing] = useState(false);
-  
-  const [resumeData, setResumeData] = useState<ResumeData>(() => {
-    const saved = localStorage.getItem('forge_resume_data');
-    let data: ResumeData;
-
-    if (saved) {
-      try {
-        data = JSON.parse(saved);
-        // Overwrite identity if it's still the default but we have a real user session
-        if (user && (data.personalInfo.fullName === 'Alex Chavez' || !data.userId || data.userId === 'user-001')) {
-           data.personalInfo.fullName = userProfile?.fullName || user.displayName || 'Alex Chavez';
-           data.personalInfo.email = user.email || 'achavez@forge.ai';
-           data.userId = user.uid;
-           if (user.photoURL && !data.personalInfo.profilePictureUrl.includes('base64')) {
-              data.personalInfo.profilePictureUrl = user.photoURL;
-           }
-        }
-      } catch (e) {
-        console.error('Failed to parse saved resume data', e);
-        data = getDefaultData(user, userProfile);
-      }
-    } else {
-      data = getDefaultData(user, userProfile);
-    }
-    return data;
-  });
-
-  function getDefaultData(u: User | null, up: UserProfile | null): ResumeData {
-    return {
-      id: 'res-001',
-      userId: u?.uid || 'user-001',
-      personalInfo: {
-        fullName: up?.fullName || u?.displayName || 'Alex Chavez',
-        headline: up?.role === 'INSTRUCTOR' ? 'Senior Technical Instructor' : 'Fullstack Developer Apprentice',
-        email: u?.email || 'achavez@forge.ai',
-        phone: '+63 912 345 6789',
-        location: 'Manila, PH',
-        website: 'portfolio.io',
-        github: 'github.com/forge',
-        profilePictureUrl: u?.photoURL || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200'
-      },
-      summary: 'Highly motivated student forging a career path in technical excellence. Specialized in building distributed systems and high-concurrency AI applications.',
-      skills: ['React', 'TypeScript', 'Node.js', 'Go', 'Docker', 'Kubernetes'],
-      experience: [
-        {
-          id: 'exp-1',
-          role: 'Lead Capstone Developer',
-          company: 'SkillForge Incubator',
-          location: 'Remote',
-          period: 'Jan 2026 - Present',
-          description: 'Developing industry-ready prototypes and scaling complex systems within the SkillForge ecosystem.'
-        }
-      ],
-      education: [
-        {
-          id: 'edu-1',
-          degree: 'Elite Fullstack Certification',
-          school: 'SkillForge Academy',
-          period: '2025'
-        }
-      ],
-      certifications: [],
-      updatedAt: new Date().toISOString()
-    };
-  }
 
   // Effect to handle identity change when user logs in/out or profile updates
   useEffect(() => {
     if (user) {
-      const currentName = userProfile?.fullName || user.displayName || 'Alex Chavez';
-      const currentEmail = user.email || 'achavez@forge.ai';
+      const currentName = userProfile?.fullName || user.displayName || 'Student User';
+      const currentEmail = user.email || 'user@skillforge.ai';
       
       // Only sync if the current resume identity is generic or empty
-      if (resumeData.personalInfo.fullName === 'Alex Chavez' || !resumeData.personalInfo.fullName || resumeData.userId === 'user-001') {
+      const defaultNames = ['System Admin', 'Administrator', 'Alex Chavez', 'Forge User', 'Apprentice', 'Student User'];
+      if (defaultNames.includes(resumeData.personalInfo.fullName) || !resumeData.personalInfo.fullName || resumeData.userId === 'user-001') {
         setResumeData(prev => ({
           ...prev,
           userId: user.uid,
@@ -268,20 +251,82 @@ const ResumeBuilder: React.FC<{
     }
   }, [user, userProfile]);
 
-  // Auto-save logic: Every 30 seconds
+  // Load from Firestore first, fallback to localStorage
   useEffect(() => {
-    const interval = setInterval(() => {
+    const loadResume = async () => {
+      if (user) {
+        try {
+           const resumeDoc = doc(db, 'resumes', user.uid);
+           const snap = await getDoc(resumeDoc);
+           if (snap.exists()) {
+              const cloudData = snap.data() as ResumeData;
+              // If the cloud name is a default one, attempt to upgrade it with profile name
+              const defaultNames = ['System Admin', 'Administrator', 'Alex Chavez', 'Forge User', 'Apprentice'];
+              if (userProfile && defaultNames.includes(cloudData.personalInfo.fullName)) {
+                 cloudData.personalInfo.fullName = userProfile.fullName || cloudData.personalInfo.fullName;
+              }
+              setResumeData(cloudData);
+           } else if (userProfile) {
+              // Initialize with user profile if no resume exists
+              setResumeData(prev => ({
+                ...prev,
+                userId: user.uid,
+                personalInfo: {
+                  ...prev.personalInfo,
+                  fullName: userProfile.fullName || userProfile.username || 'Student User',
+                  email: userProfile.email || '',
+                  title: 'Career Forge Scholar'
+                }
+              }));
+           }
+        } catch (err) {
+           console.error('Failed to load cloud resume', err);
+        }
+      }
+    };
+    loadResume();
+  }, [user, userProfile]);
+
+  // Sync profile changes to resume if it's still generic
+  useEffect(() => {
+    const defaultNames = ['System Admin', 'Administrator', 'Alex Chavez', 'Forge User', 'Apprentice'];
+    if (userProfile && (defaultNames.includes(resumeData.personalInfo.fullName) || !resumeData.personalInfo.fullName)) {
+       setResumeData(prev => ({
+          ...prev,
+          personalInfo: {
+             ...prev.personalInfo,
+             fullName: userProfile.fullName || userProfile.username || 'Student User',
+             email: userProfile.email || prev.personalInfo.email,
+             title: prev.personalInfo.title === 'Professional Title' || prev.personalInfo.title === 'Career Forge Scholar' 
+                ? (userProfile.role === 'INSTRUCTOR' ? 'Senior Technical Instructor' : 'Career Forge Scholar')
+                : prev.personalInfo.title
+          }
+       }));
+    }
+  }, [userProfile, resumeData.personalInfo.fullName]);
+
+  // Auto-save logic: Every 30 seconds to Firestore
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      if (!user) return;
+      
       setAutoSaveStatus('SAVING');
       localStorage.setItem('forge_resume_data', JSON.stringify(resumeData));
       
-      setTimeout(() => {
-        setAutoSaveStatus('SAVED');
-        setTimeout(() => setAutoSaveStatus('IDLE'), 2000);
-      }, 800);
-    }, 30000);
+      try {
+         const resumeDoc = doc(db, 'resumes', user.uid);
+         await setDoc(resumeDoc, { ...resumeData, updatedAt: new Date().toISOString() });
+         setAutoSaveStatus('SAVED');
+      } catch (err) {
+         console.error('Background Forge Sync Failed', err);
+         setAutoSaveStatus('IDLE');
+      }
+      
+      setTimeout(() => setAutoSaveStatus('IDLE'), 2000);
+    }, 45000);
 
     return () => clearInterval(interval);
-  }, [resumeData]);
+  }, [resumeData, user]);
 
   const [activeModal, setActiveModal] = useState<'PERSONAL' | 'SUMMARY' | 'SKILLS' | 'EXPERIENCE' | 'EDUCATION' | 'CERTIFICATIONS' | 'PREVIEW' | null>(null);
 
@@ -482,7 +527,7 @@ const ResumeBuilder: React.FC<{
                       </>
                     ) : (
                       <>
-                        <Download className="w-4 h-4" /> Save & Export PDF
+                        <Download className="w-4 h-4" /> Save & Download PDF
                       </>
                     )}
                  </button>
@@ -523,7 +568,10 @@ const ResumeBuilder: React.FC<{
       </aside>
 
       <main id="resume-editor-main" className="col-span-12 lg:col-span-8">
-        <div ref={resumeRef} className="bg-white p-12 shadow-2xl min-h-[1000px] text-zinc-900 font-sans relative overflow-hidden">
+        <div 
+          ref={resumeRef} 
+          className="bg-white p-12 shadow-2xl min-h-[1000px] text-zinc-900 font-sans relative overflow-hidden"
+        >
            {/* Visual Guide Borders */}
            <div className="absolute top-0 left-0 w-2 h-full bg-forge-orange" />
            
@@ -556,6 +604,7 @@ const ResumeBuilder: React.FC<{
                     src={resumeData.personalInfo.profilePictureUrl} 
                     alt="Profile" 
                     className="w-full h-full object-cover" 
+                    crossOrigin="anonymous"
                   />
                 </div>
               )}
@@ -617,7 +666,7 @@ const ResumeBuilder: React.FC<{
               <div className="flex items-center gap-6 p-4 bg-black border border-forge-border rounded-xl">
                  <div className="w-20 h-20 bg-forge-nav rounded-lg flex items-center justify-center relative overflow-hidden border border-forge-border group">
                     {resumeData.personalInfo.profilePictureUrl ? (
-                      <img src={resumeData.personalInfo.profilePictureUrl} className="w-full h-full object-cover" />
+                      <img src={resumeData.personalInfo.profilePictureUrl} className="w-full h-full object-cover" crossOrigin="anonymous" />
                     ) : (
                       <Camera className="w-6 h-6 text-forge-text-dim" />
                     )}
@@ -848,9 +897,14 @@ const ResumeBuilder: React.FC<{
                      <button 
                        onClick={onExport}
                        disabled={isExporting}
-                       className="bg-forge-orange text-black px-6 py-2.5 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 transition-all disabled:opacity-50"
+                       className="bg-forge-orange text-black px-6 py-2.5 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100"
                      >
-                       <Download className="w-4 h-4" /> {isExporting ? 'Forging...' : 'Export PDF'}
+                        {isExporting ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Download className="w-4 h-4" />
+                        )}
+                        {isExporting ? (exportStatus || 'Forging...') : 'Download PDF'}
                      </button>
                      <button onClick={() => setActiveModal(null)} className="p-2 hover:bg-white/5 rounded-full text-white">
                         <X className="w-6 h-6" />
@@ -858,7 +912,25 @@ const ResumeBuilder: React.FC<{
                   </div>
                </div>
                
-               <div className="flex-1 overflow-y-auto p-12 bg-black/40">
+               <div className="flex-1 overflow-y-auto p-12 bg-black/40 relative">
+                 {isExporting && (
+                   <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center pointer-events-none">
+                      <div className="bg-forge-nav border border-forge-border p-8 rounded-2xl flex flex-col items-center gap-6 shadow-2xl">
+                         <Loader2 className="w-12 h-12 text-forge-orange animate-spin" />
+                         <div className="flex flex-col items-center gap-2">
+                            <span className="text-white font-black uppercase tracking-[0.2em] text-sm">{exportStatus}</span>
+                            <div className="w-64 h-1 bg-white/10 rounded-full overflow-hidden">
+                               <motion.div 
+                                 initial={{ width: 0 }}
+                                 animate={{ width: `${exportProgress}%` }}
+                                 className="h-full bg-forge-orange shadow-[0_0_10px_#FF5722]"
+                               />
+                            </div>
+                            <span className="text-forge-text-dim font-mono text-[10px]">{exportProgress}% FORGED</span>
+                         </div>
+                      </div>
+                   </div>
+                 )}
                   <div className="max-w-[210mm] mx-auto bg-white shadow-2xl relative">
                      {/* We replicate the resume view here or just use the existing logic */}
                      <div className="p-12 text-zinc-900 font-sans relative overflow-hidden">
@@ -889,7 +961,7 @@ const ResumeBuilder: React.FC<{
                           </div>
                           {resumeData.personalInfo.profilePictureUrl && (
                             <div className="w-24 h-24 rounded-lg overflow-hidden border-2 border-forge-orange shadow-lg shrink-0">
-                              <img src={resumeData.personalInfo.profilePictureUrl} alt="Profile" className="w-full h-full object-cover" />
+                              <img src={resumeData.personalInfo.profilePictureUrl} alt="Profile" className="w-full h-full object-cover" crossOrigin="anonymous" />
                             </div>
                           )}
                         </header>
@@ -1057,7 +1129,7 @@ const ProjectCard: React.FC<{ image: string, title: string, category: string, de
   <motion.div whileHover={{ y: -10 }} className="bg-forge-card border border-forge-border rounded-xl overflow-hidden group">
     <div className="h-48 relative overflow-hidden">
        <div className="absolute inset-0 bg-black/40 group-hover:bg-transparent transition-all z-10" />
-       <img src={image} alt={title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+       <img src={image} alt={title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" crossOrigin="anonymous" />
        <div className="absolute top-4 left-4 z-20">
           <span className="bg-forge-orange text-black px-3 py-1 text-[8px] font-black uppercase tracking-widest">{category}</span>
        </div>

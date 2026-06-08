@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { 
   Sparkles, 
@@ -12,6 +12,9 @@ import {
   Search,
   Rocket
 } from 'lucide-react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { FounderInfo } from '../types';
 
 interface LandingPageProps {
   onStart: () => void;
@@ -20,82 +23,104 @@ interface LandingPageProps {
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onExplore, onCareerHub }) => {
+  const [founder, setFounder] = useState<FounderInfo | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(doc(db, 'system_settings', 'founder'), (snapshot) => {
+      if (snapshot.exists()) {
+        setFounder(snapshot.data() as FounderInfo);
+      }
+    }, (error) => {
+      console.error("Founder sync error:", error);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   return (
-    <div className="flex flex-col gap-32 pb-32">
+    <div className="flex flex-col gap-32 pb-32 relative">
+      <div className="scanline" />
+      <div className="absolute inset-0 cyber-grid opacity-[0.03] pointer-events-none" />
+      
       {/* Hero Section */}
       <section className="relative pt-20 flex flex-col items-center text-center">
         <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8 }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10"
         >
-          <div className="flex flex-col items-center mb-8">
-            <div className="w-20 h-20 rounded-2xl bg-forge-bg overflow-hidden flex items-center justify-center border border-forge-cyan/20 neon-glow-cyan mb-6">
-              <img src="/android-chrome-192x192.png" alt="SkillForge" className="w-16 h-16 rounded-xl" />
+          <div className="flex flex-col items-center mb-12">
+            <div className="w-24 h-24 rounded-3xl bg-forge-bg overflow-hidden flex items-center justify-center border border-forge-cyan/20 neon-border-cyan animate-float mb-8">
+              <img src="/android-chrome-192x192.png" alt="SkillForge" className="w-18 h-18 rounded-2xl glow-cyan" />
             </div>
-            <div className="flex items-center gap-2 justify-center">
-              <span className="w-8 h-[1px] bg-forge-cyan shadow-[0_0_10px_#00E5FF]"></span>
-              <span className="text-[10px] uppercase font-bold tracking-[0.4em] text-forge-cyan text-glow">SkillForge AI Platform</span>
-              <span className="w-8 h-[1px] bg-forge-cyan shadow-[0_0_10px_#00E5FF]"></span>
+            <div className="flex items-center gap-4 justify-center">
+              <span className="w-12 h-px bg-gradient-to-r from-transparent to-forge-cyan"></span>
+              <span className="text-[10px] uppercase font-black tracking-[0.6em] text-forge-cyan neon-text-cyan">Sector: SkillForge AI-X</span>
+              <span className="w-12 h-px bg-gradient-to-l from-transparent to-forge-cyan"></span>
             </div>
           </div>
           
-          <h1 className="text-8xl font-display font-bold text-white tracking-tighter mb-8 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/40">
-            SkillForge <span className="text-forge-cyan">AI</span>
+          <h1 className="text-9xl font-display font-bold text-white tracking-tight mb-8 bg-clip-text text-transparent bg-gradient-to-b from-white to-white/20">
+            SkillForge <span className="text-forge-cyan glow-cyan">AI</span>
           </h1>
           
-          <div className="flex items-center justify-center gap-12 mb-12">
+          <div className="flex items-center justify-center gap-12 mb-16">
             <CatchphraseWord word="Learn." />
             <CatchphraseWord word="Build." />
             <CatchphraseWord word="Automate." />
             <CatchphraseWord word="Earn." />
           </div>
 
-          <p className="text-xl text-forge-text-muted max-w-3xl mx-auto mb-16 leading-relaxed font-light">
-            The elite AI-powered **Career Operating System** for Filipinos. Where learning digital skills meets building SaaS and launching startups in one unified engine.
+          <p className="text-2xl text-forge-text-muted max-w-3xl mx-auto mb-20 leading-relaxed font-light">
+            The elite AI-powered <span className="text-white font-medium">Career Operating System</span> for Filipinos. Where mastered digital skills meet high-clearance production.
           </p>
 
-          <div className="grid md:grid-cols-5 gap-6 max-w-6xl mx-auto mb-24">
-             <PillarCard 
-               title="Learn" 
-               description="Master AI tools, dev, & automation with adaptive roadmaps." 
-               tag="Foundation"
-             />
-             <PillarCard 
-               title="Build" 
-               description="Ship projects, apps, & SaaS products with AI assistance." 
-               tag="Creation"
-             />
-             <PillarCard 
-               title="Automate" 
-               description="Deploy AI agents & high-scale digital workflows." 
-               tag="Efficiency"
-             />
-             <PillarCard 
-               title="Freelance" 
-               description="Connect with global clients via verified AI scores." 
-               tag="Careers"
-             />
-             <PillarCard 
-               title="Launch" 
-               description="Transform SaaS ideas into investor-ready businesses." 
-               tag="Startups"
-             />
+          <div className="grid md:grid-cols-5 gap-6 max-w-7xl mx-auto mb-32">
+            <PillarCard 
+              title="Learn" 
+              description="Master AI tools, dev, & automation with adaptive roadmaps." 
+              tag="Foundation"
+              accent="cyan"
+            />
+            <PillarCard 
+              title="Build" 
+              description="Ship projects, apps, & SaaS products with AI assistance." 
+              tag="Creation"
+              accent="purple"
+            />
+            <PillarCard 
+              title="Automate" 
+              description="Deploy AI agents & high-scale digital workflows." 
+              tag="Efficiency"
+              accent="green"
+            />
+            <PillarCard 
+              title="Freelance" 
+              description="Connect with global clients via verified AI scores." 
+              tag="Careers"
+              accent="orange"
+            />
+            <PillarCard 
+              title="Launch" 
+              description="Transform SaaS ideas into investor-ready businesses." 
+              tag="Startups"
+              accent="white"
+            />
           </div>
 
-          <div className="flex items-center justify-center gap-6 mb-32">
+          <div className="flex items-center justify-center gap-8 mb-40">
             <button 
               onClick={onStart}
-              className="px-12 py-5 bg-forge-cyan text-forge-bg font-bold rounded-2xl uppercase tracking-widest hover:neon-glow-cyan transform hover:-translate-y-1 transition-all shadow-2xl"
+              className="px-16 py-6 bg-forge-cyan text-forge-bg font-black rounded-2xl uppercase tracking-[0.2em] hover:neon-glow-cyan transform hover:-translate-y-1 transition-all shadow-[0_0_50px_rgba(0,229,255,0.2)]"
             >
               Access SkillForge Portal
             </button>
             <button 
               onClick={onExplore}
-              className="px-12 py-5 glass text-white font-bold rounded-2xl uppercase tracking-widest hover:bg-white/5 transition-all flex items-center gap-3 border border-white/10"
+              className="px-16 py-6 glass text-white font-black rounded-2xl uppercase tracking-[0.2em] hover:bg-white/5 transition-all flex items-center gap-3 border border-white/10 group"
             >
-              Explore Hub <Search className="w-4 h-4 text-forge-cyan" />
+              Explore Hub <Search className="w-5 h-5 text-forge-cyan group-hover:scale-110 transition-transform" />
             </button>
           </div>
 
@@ -230,39 +255,53 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStart, onExplore, on
           <Sparkles className="w-12 h-12 text-forge-orange mx-auto mb-6" />
           <h2 className="text-5xl font-black text-white tracking-tight mb-8">Ready to Scale.</h2>
           <p className="text-lg text-forge-text-muted italic font-serif">
-            "SkillForge AI is more than a platform—it's a mission to empower every Filipino with the skills to compete globally. Our architecture is designed for 1M+ users, featuring multi-region distribution and localized edge computing."
+            "{founder?.bio || "SkillForge AI is more than a platform—it's a mission to empower every Filipino with the skills to compete globally. Our architecture is designed for 1M+ users, featuring multi-region distribution and localized edge computing."}"
           </p>
         </div>
         <div className="flex flex-col items-center">
           <div className="w-16 h-16 rounded-full bg-forge-border mb-4 border border-forge-orange/30 overflow-hidden grayscale">
-            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=100&auto=format&fit=crop" alt="Founder" />
+            <img src={founder?.imageUrl || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=100&auto=format&fit=crop"} alt="Founder" className="w-full h-full object-cover" />
           </div>
-          <p className="font-bold text-white uppercase tracking-widest text-[10px]">Founder & CEO</p>
-          <p className="text-forge-text-dim text-[10px] uppercase font-bold mt-1">SkillForge AI Inc.</p>
+          <p className="font-bold text-white uppercase tracking-widest text-[10px]">{founder?.name || "Founder & CEO"}</p>
+          <p className="text-forge-text-dim text-[10px] uppercase font-bold mt-1">{founder?.role || "Founder & CEO"} @ {founder?.company || "SkillForge AI Inc."}</p>
         </div>
       </section>
     </div>
   );
 };
 
-function PillarCard({ title, description, tag }: { title: string, description: string, tag: string }) {
+function PillarCard({ title, description, tag, accent = 'cyan' }: { title: string, description: string, tag: string, accent?: string }) {
+  const accentClass = 
+    accent === 'cyan' ? 'hover:border-forge-cyan/30 group-hover:text-forge-cyan' :
+    accent === 'purple' ? 'hover:border-forge-purple/30 group-hover:text-forge-purple' :
+    accent === 'orange' ? 'hover:border-forge-orange/30 group-hover:text-forge-orange' :
+    accent === 'green' ? 'hover:border-forge-green/30 group-hover:text-forge-green' :
+    'hover:border-white/30 group-hover:text-white';
+
+  const barClass = 
+    accent === 'cyan' ? 'via-forge-cyan' :
+    accent === 'purple' ? 'via-forge-purple' :
+    accent === 'orange' ? 'via-forge-orange' :
+    accent === 'green' ? 'via-forge-green' :
+    'via-white';
+
   return (
-    <div className="glass-card border border-white/5 p-8 rounded-2xl text-left hover:border-forge-cyan/30 transition-all group relative overflow-hidden">
-       <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-forge-cyan/20 to-transparent group-hover:via-forge-cyan transition-all" />
-       <div className="text-[8px] font-black uppercase text-forge-text-dim tracking-widest mb-4 border-b border-white/5 pb-2 group-hover:text-forge-cyan group-hover:border-forge-cyan/20 transition-all">
+    <div className={`glass-card border border-white/5 p-8 rounded-3xl text-left transition-all group relative overflow-hidden ${accentClass}`}>
+       <div className={`absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent ${barClass} to-transparent opacity-0 group-hover:opacity-100 transition-all`} />
+       <div className="text-[9px] font-black uppercase text-forge-text-dim tracking-[0.3em] mb-6 border-b border-white/5 pb-3 transition-all">
           {tag}
        </div>
        <h3 className="text-2xl font-display font-bold text-white uppercase tracking-tighter mb-4">{title}</h3>
-       <p className="text-xs text-forge-text-dim leading-relaxed font-light">{description}</p>
+       <p className="text-[13px] text-forge-text-muted leading-relaxed font-light">{description}</p>
     </div>
   );
 }
 
 function MiniStat({ label, value }: { label: string, value: string }) {
   return (
-    <div className="text-center">
-       <p className="text-2xl font-black text-white mb-1 uppercase tracking-tighter">{value}</p>
-       <p className="text-[10px] text-forge-text-dim uppercase font-bold tracking-widest">{label}</p>
+    <div className="text-center group">
+       <p className="text-3xl font-black text-white mb-2 uppercase tracking-tighter group-hover:text-forge-cyan transition-colors">{value}</p>
+       <p className="text-[10px] text-forge-text-dim uppercase font-black tracking-[0.3em]">{label}</p>
     </div>
   );
 }
@@ -270,8 +309,8 @@ function MiniStat({ label, value }: { label: string, value: string }) {
 function CatchphraseWord({ word }: { word: string }) {
   return (
     <motion.span 
-      whileHover={{ scale: 1.1, color: '#F27D26' }}
-      className="text-4xl font-serif italic text-white/60 transition-colors cursor-default"
+      whileHover={{ scale: 1.1, color: 'var(--color-forge-orange)' }}
+      className="text-5xl font-display font-medium italic text-white/30 transition-colors cursor-default"
     >
       {word}
     </motion.span>

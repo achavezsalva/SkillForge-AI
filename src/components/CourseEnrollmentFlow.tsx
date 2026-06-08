@@ -1,38 +1,48 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Sparkles, Star, Clock, Users, PlayCircle, ShieldCheck, CheckCircle2, ChevronRight, Share2, Heart, Info, Globe, Languages, Layout } from 'lucide-react';
+import { Sparkles, Star, Clock, Users, PlayCircle, ShieldCheck, CheckCircle2, ChevronRight, Share2, Heart, Info, Globe, Languages, Layout, FileText, Brain, Zap } from 'lucide-react';
+import { Course } from '../types';
 
-export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> = ({ onEnroll }) => {
+export const CourseEnrollmentFlow: React.FC<{ 
+  course: Course;
+  onEnroll: (id: string) => void;
+  onBack: () => void;
+  isEnrolled?: boolean;
+}> = ({ course, onEnroll, onBack, isEnrolled }) => {
   const [activeStep, setActiveStep] = useState<'DETAILS' | 'CHECKOUT' | 'SUCCESS'>('DETAILS');
 
   return (
     <div className="max-w-7xl mx-auto py-10 px-6">
        {/* Breadcrumbs */}
        <div className="flex items-center gap-2 text-[10px] uppercase font-black tracking-widest text-forge-text-dim mb-8">
-          <span>Catalog</span>
+          <button onClick={onBack} className="hover:text-white transition-colors">Catalog</button>
           <ChevronRight className="w-3 h-3" />
-          <span>Advanced Tech</span>
+          <span>{course.category}</span>
           <ChevronRight className="w-3 h-3" />
-          <span className="text-white">Distributed Architect</span>
+          <span className="text-white">{course.title}</span>
        </div>
 
        {activeStep === 'DETAILS' && (
          <div className="grid grid-cols-12 gap-12">
             <div className="col-span-12 lg:col-span-8 space-y-12">
                {/* Hero Banner */}
-               <section className="relative h-96 rounded-2xl overflow-hidden border border-forge-border group">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent z-10" />
-                  <img 
-                    src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200" 
-                    alt="Course Preview" 
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" 
-                  />
-                  <div className="absolute inset-0 z-20 p-10 flex flex-col justify-end">
-                     <span className="bg-forge-orange text-black px-3 py-1 text-[10px] font-black uppercase tracking-widest self-start mb-4">Elite Certification</span>
-                     <h1 className="text-5xl font-black text-white tracking-tighter uppercase mb-4 max-w-2xl">Architecting Distributed Systems with Go & Kubernetes</h1>
-                     <div className="flex items-center gap-6">
-                        <Metric icon={<Star className="w-4 h-4 text-forge-orange" />} value="4.9 (2.4k ratings)" />
-                        <Metric icon={<Users className="w-4 h-4 text-white" />} value="12,840 Students" />
+               <section className="space-y-6">
+                  <div className="relative aspect-video rounded-2xl overflow-hidden border border-forge-border group">
+                     <img 
+                       src={course.thumbnailUrl || "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1200"} 
+                       alt={course.title} 
+                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000" 
+                     />
+                     <div className="absolute top-4 left-4 z-20">
+                        <span className="bg-forge-orange text-black px-3 py-1 text-[10px] font-black uppercase tracking-widest">Elite Certification</span>
+                     </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                     <h1 className="text-3xl font-black text-white tracking-tighter uppercase max-w-2xl">{course.title}</h1>
+                     <div className="flex items-center gap-6 pb-6 border-b border-forge-border/30">
+                        <Metric icon={<Star className="w-4 h-4 text-forge-orange" />} value="4.9 (Live ratings)" />
+                        <Metric icon={<Users className="w-4 h-4 text-white" />} value={`${course.enrollmentCount} Students`} />
                         <Metric icon={<Languages className="w-4 h-4 text-white" />} value="English / Tagalog" />
                      </div>
                   </div>
@@ -45,28 +55,84 @@ export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> 
                   <InfoIconCard icon={<Globe className="w-5 h-5" />} label="Access" value="Lifetime Portal" />
                </section>
 
-               {/* Description */}
-               <section className="space-y-6">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-white border-l-2 border-forge-orange pl-4">Course Intelligence</h3>
-                  <p className="text-lg text-forge-text-muted leading-relaxed font-serif italic">
-                     Master the art of building scalable, resilient backends used by global SaaS leaders. From consensus algorithms to automated orchestration, we forge you into a senior-ready architect.
-                  </p>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     {['Designing for Failure', 'RAFT & Paxos Implementation', 'Service Mesh Architectures', 'Prometheus Monitoring Flow'].map(point => (
-                       <li key={point} className="flex items-center gap-3 text-sm text-white/80">
-                          <CheckCircle2 className="w-4 h-4 text-forge-orange" /> {point}
-                       </li>
-                     ))}
-                  </ul>
-               </section>
+                {/* Description sections */}
+                <section className="space-y-10">
+                  <div className="space-y-6">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-white border-l-2 border-forge-orange pl-4">Course Intelligence</h3>
+                    <p className="text-base text-forge-text-muted leading-relaxed font-serif italic whitespace-pre-wrap text-justify">
+                      {course.description}
+                    </p>
+                  </div>
+                  
+                  {course.whatYouWillLearn && (
+                    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
+                      <h4 className="text-[10px] font-black uppercase text-forge-orange tracking-[0.2em] flex items-center gap-2">
+                        <div className="w-1.5 h-1.5 bg-forge-orange rounded-full" /> What You Will Learn
+                      </h4>
+                      <ul className="space-y-3 pl-3.5 border-l border-white/5">
+                        {course.whatYouWillLearn.split('\n').filter(line => line.trim()).map((point, i) => (
+                          <li key={i} className="flex items-start gap-3 text-sm text-forge-text-muted leading-relaxed">
+                            <CheckCircle2 className="w-4 h-4 text-forge-orange shrink-0 mt-0.5" />
+                            <span>{point.trim()}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {course.whoThisCourseIsFor && (
+                    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
+                      <h4 className="text-[10px] font-black uppercase text-forge-orange tracking-[0.2em] flex items-center gap-2">
+                         <div className="w-1.5 h-1.5 bg-forge-orange rounded-full" /> Who This Course Is For
+                      </h4>
+                      <ul className="space-y-3 pl-3.5 border-l border-white/5">
+                        {course.whoThisCourseIsFor.split('\n').filter(line => line.trim()).map((point, i) => (
+                          <li key={i} className="flex items-start gap-3 text-sm text-forge-text-muted leading-relaxed">
+                            <Users className="w-4 h-4 text-forge-cyan shrink-0 mt-0.5" />
+                            <span>{point.trim()}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {course.courseOutcome && (
+                    <div className="flex flex-col w-full space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
+                      <h4 className="text-[10px] font-black uppercase text-forge-orange tracking-[0.2em] flex items-center gap-2">
+                         <div className="w-1.5 h-1.5 bg-forge-orange rounded-full" /> Forge Outcome
+                      </h4>
+                      <div className="flex flex-col w-full bg-gradient-to-br from-forge-orange/10 to-transparent border border-forge-orange/20 p-8 rounded-2xl relative overflow-hidden group">
+                         <div className="absolute -bottom-4 -right-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                            <Zap className="w-24 h-24 text-forge-orange" />
+                         </div>
+                         <div className="flex flex-col w-full">
+                           <p className="text-sm md:text-base text-white/90 leading-relaxed whitespace-pre-wrap text-justify relative z-10 font-medium w-full">
+                              {course.courseOutcome}
+                           </p>
+                         </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-6 border-t border-white/5">
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                       {['Designing for Failure', 'Neural Architecture Flows', 'Consensus Algorithm Logic', 'Automated Orchestration'].map(point => (
+                         <li key={point} className="flex items-center gap-3 text-sm text-white/80">
+                            <CheckCircle2 className="w-4 h-4 text-forge-orange" /> {point}
+                         </li>
+                       ))}
+                    </ul>
+                  </div>
+                </section>
             </div>
 
-            <aside className="col-span-12 lg:col-span-4">
+            {!isEnrolled && (
+              <aside className="col-span-12 lg:col-span-4">
                <div className="sticky top-10 bg-forge-card border border-forge-border p-8 rounded-xl shadow-2xl space-y-8">
                   <div className="flex justify-between items-end">
                      <div>
                         <p className="text-[10px] font-black uppercase text-forge-text-dim tracking-widest mb-1">Standard Program</p>
-                        <h2 className="text-4xl font-mono text-white">₱4,999</h2>
+                        <h2 className="text-4xl font-mono text-white">₱{course.price || '4,999'}</h2>
                      </div>
                      <span className="text-forge-orange text-xs font-bold bg-forge-orange/10 px-3 py-1 rounded">20% OFF Early Forge</span>
                   </div>
@@ -94,6 +160,7 @@ export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> 
                   </div>
                </div>
             </aside>
+            )}
          </div>
        )}
 
@@ -112,7 +179,10 @@ export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> 
                      </div>
                   </div>
                   <button 
-                     onClick={() => setActiveStep('SUCCESS')}
+                     onClick={() => {
+                        onEnroll(course.id);
+                        setActiveStep('SUCCESS');
+                     }}
                      className="w-full bg-forge-orange text-black py-4 text-xs font-black uppercase tracking-widest mt-8"
                   >
                      Confirm Enrollment
@@ -123,8 +193,8 @@ export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> 
                <div>
                   <h4 className="text-[10px] font-black uppercase text-forge-text-dim tracking-widest mb-4">Summary</h4>
                   <div className="flex justify-between text-sm mb-2">
-                     <span className="text-forge-text-muted">Distributed Architect</span>
-                     <span className="text-white">₱6,249</span>
+                     <span className="text-forge-text-muted">{course.title}</span>
+                     <span className="text-white">₱{course.price || '4,999'}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                      <span className="text-forge-text-muted">Promotion</span>
@@ -147,7 +217,12 @@ export const CourseEnrollmentFlow: React.FC<{ onEnroll: (id: string) => void }> 
             </div>
             <h2 className="text-4xl font-black uppercase text-white tracking-tighter mb-4">You are Forged!</h2>
             <p className="text-forge-text-muted font-serif italic mb-12">"Achievement begins with the decision to try." - Your welcome packet is waiting in your dashboard.</p>
-            <button className="bg-forge-orange text-black px-12 py-4 text-xs font-black uppercase tracking-widest shadow-2xl">Enter Student Dashboard</button>
+            <button 
+               onClick={onBack}
+               className="bg-forge-orange text-black px-12 py-4 text-xs font-black uppercase tracking-widest shadow-2xl"
+            >
+               Enter Student Dashboard
+            </button>
          </div>
        )}
     </div>
@@ -184,46 +259,4 @@ const InfoIconCard: React.FC<{ icon: React.ReactNode, label: string, value: stri
   </div>
 );
 
-function Brain(props: any) {
-  return (
-    <svg 
-      {...props}
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="M9.5 2t5 0a5 5 0 0 1 5 5v1a2.5 2.5 0 0 1 0 5v1a5 5 0 0 1 -5 5h-5a5 5 0 0 1 -5 -5v-1a2.5 2.5 0 0 1 0 -5v-1a5 5 0 0 1 5 -5z"/>
-      <path d="M12 2v18"/>
-      <path d="M7 11h10"/>
-    </svg>
-  );
-}
 
-function FileText(props: any) {
-  return (
-    <svg 
-      {...props}
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-      <polyline points="14 2 14 8 20 8"/>
-      <line x1="16" y1="13" x2="8" y2="13"/>
-      <line x1="16" y1="17" x2="8" y2="17"/>
-      <line x1="10" y1="9" x2="8" y2="9"/>
-    </svg>
-  );
-}

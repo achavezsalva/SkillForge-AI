@@ -1,17 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Save, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Course, Category } from '../types';
+import { X, Save, Image as ImageIcon, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Course, Category, CourseCustomField } from '../types';
 import { categoryService } from '../services/categoryService';
 import { useFirebase } from '../contexts/FirebaseContext';
 
 interface CourseFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (courseData: Omit<Course, 'id' | 'createdAt' | 'enrollmentCount' | 'rating'>) => void;
+  onSubmit: (courseData: any) => void;
+  initialData?: Course | null;
 }
 
-export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClose, onSubmit }) => {
+export const CourseFormModal: React.FC<CourseFormModalProps> = ({ 
+  isOpen, 
+  onClose, 
+  onSubmit,
+  initialData 
+}) => {
   const { userProfile } = useFirebase();
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -19,17 +25,45 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClos
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    whatYouWillLearn: '',
+    whoThisCourseIsFor: '',
+    courseOutcome: '',
     instructor: '',
     category: '',
     price: 0,
     thumbnailUrl: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop',
-    isPublished: true
+    isPublished: true,
+    customFields: [] as CourseCustomField[]
   });
 
   useEffect(() => {
     if (isOpen) {
-      if (userProfile && !formData.instructor) {
-        setFormData(prev => ({ ...prev, instructor: userProfile.fullName }));
+      if (initialData) {
+        setFormData({
+          title: initialData.title || '',
+          description: initialData.description || '',
+          whatYouWillLearn: initialData.whatYouWillLearn || '',
+          whoThisCourseIsFor: initialData.whoThisCourseIsFor || '',
+          courseOutcome: initialData.courseOutcome || '',
+          instructor: initialData.instructorId || '', // instructorId is used differently in Course type, but for UI we might want names
+          category: initialData.category || '',
+          price: initialData.price || 0,
+          thumbnailUrl: initialData.thumbnailUrl || '',
+          isPublished: initialData.isPublished ?? true,
+          customFields: initialData.customFields || []
+        });
+      } else if (userProfile) {
+        setFormData(prev => ({ 
+          ...prev, 
+          instructor: userProfile.fullName,
+          title: '',
+          description: '',
+          whatYouWillLearn: '',
+          whoThisCourseIsFor: '',
+          courseOutcome: '',
+          price: 0,
+          customFields: []
+        }));
       }
       const fetchCategories = async () => {
         setLoadingCategories(true);
@@ -65,12 +99,37 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClos
     setFormData({
       title: '',
       description: '',
+      whatYouWillLearn: '',
+      whoThisCourseIsFor: '',
+      courseOutcome: '',
       instructor: userProfile?.fullName || '',
       category: 'E-Commerce',
       price: 0,
       thumbnailUrl: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=800&auto=format&fit=crop',
-      isPublished: true
+      isPublished: true,
+      customFields: []
     });
+  };
+
+  const addCustomField = () => {
+    setFormData(prev => ({
+      ...prev,
+      customFields: [...prev.customFields, { name: '', value: '' }]
+    }));
+  };
+
+  const updateCustomField = (index: number, field: Partial<CourseCustomField>) => {
+    setFormData(prev => ({
+      ...prev,
+      customFields: prev.customFields.map((f, i) => i === index ? { ...f, ...field } : f)
+    }));
+  };
+
+  const removeCustomField = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      customFields: prev.customFields.filter((_, i) => i !== index)
+    }));
   };
 
   return (
@@ -92,13 +151,15 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClos
             className="relative w-full max-w-2xl bg-forge-bg border border-forge-border overflow-hidden"
           >
             <div className="p-8 border-b border-forge-border flex justify-between items-center bg-[#111]">
-              <h2 className="text-xl font-bold text-white uppercase tracking-widest">Forge New Course</h2>
+              <h2 className="text-xl font-bold text-white uppercase tracking-widest">
+                {initialData ? 'Re-Forge Course' : 'Forge New Course'}
+              </h2>
               <button onClick={handleClose} className="p-2 hover:bg-forge-border transition-colors">
                 <X className="w-5 h-5 text-forge-text-dim" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-8 space-y-6">
+            <form onSubmit={handleSubmit} className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Course Title</label>
@@ -179,16 +240,60 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClos
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Description</label>
-                <textarea 
-                  required
-                  rows={4}
-                  value={formData.description}
-                  onChange={e => setFormData({...formData, description: e.target.value})}
-                  placeholder="What will students learn in this course?"
-                  className="w-full bg-black/40 border border-forge-border px-4 py-3 text-sm text-white focus:border-forge-orange/50 outline-none transition-colors resize-none"
-                />
+              <div className="space-y-4 pt-4 border-t border-forge-border/30">
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Course Description</label>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={formData.description}
+                    onChange={e => setFormData({...formData, description: e.target.value})}
+                    placeholder="Brief overview of the course content."
+                    className="w-full bg-black/40 border border-forge-border px-4 py-3 text-sm text-white focus:border-forge-orange/50 outline-none transition-colors resize-none"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">What You Will Learn</label>
+                    <span className="text-[8px] text-forge-orange tracking-widest uppercase">One item per line for bullets</span>
+                  </div>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={formData.whatYouWillLearn}
+                    onChange={e => setFormData({...formData, whatYouWillLearn: e.target.value})}
+                    placeholder="Enter each skill on a new line..."
+                    className="w-full bg-black/40 border border-forge-border px-4 py-3 text-sm text-white focus:border-forge-orange/50 outline-none transition-colors resize-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-baseline">
+                    <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Who This Course Is For</label>
+                    <span className="text-[8px] text-forge-orange tracking-widest uppercase">One group per line for bullets</span>
+                  </div>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={formData.whoThisCourseIsFor}
+                    onChange={e => setFormData({...formData, whoThisCourseIsFor: e.target.value})}
+                    placeholder="Enter each audience group on a new line..."
+                    className="w-full bg-black/40 border border-forge-border px-4 py-3 text-sm text-white focus:border-forge-orange/50 outline-none transition-colors resize-none"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Course Outcome</label>
+                  <textarea 
+                    required
+                    rows={3}
+                    value={formData.courseOutcome}
+                    onChange={e => setFormData({...formData, courseOutcome: e.target.value})}
+                    placeholder="What can students achieve after completion?"
+                    className="w-full bg-black/40 border border-forge-border px-4 py-3 text-sm text-white focus:border-forge-orange/50 outline-none transition-colors resize-none"
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -210,6 +315,56 @@ export const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClos
                     )}
                   </div>
                 </div>
+              </div>
+
+              {/* Custom Fields Section */}
+              <div className="space-y-4 pt-6 border-t border-forge-border/30">
+                <div className="flex justify-between items-center">
+                  <label className="text-[10px] uppercase font-bold text-forge-text-dim tracking-widest">Additional Fields</label>
+                  <button 
+                    type="button"
+                    onClick={addCustomField}
+                    className="text-[9px] uppercase font-bold text-forge-cyan hover:text-white transition-colors flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" /> Add Custom Field
+                  </button>
+                </div>
+                
+                {formData.customFields.length > 0 ? (
+                  <div className="space-y-3">
+                    {formData.customFields.map((field, index) => (
+                      <div key={index} className="flex gap-3 group">
+                        <div className="flex-1">
+                          <input 
+                            type="text" 
+                            placeholder="Field Name"
+                            value={field.name}
+                            onChange={(e) => updateCustomField(index, { name: e.target.value })}
+                            className="w-full bg-black/40 border border-forge-border px-3 py-2 text-[10px] text-white focus:border-forge-orange/50 outline-none transition-colors"
+                          />
+                        </div>
+                        <div className="flex-[2]">
+                          <input 
+                            type="text" 
+                            placeholder="Field Value"
+                            value={field.value}
+                            onChange={(e) => updateCustomField(index, { value: e.target.value })}
+                            className="w-full bg-black/40 border border-forge-border px-3 py-2 text-[10px] text-white focus:border-forge-orange/50 outline-none transition-colors"
+                          />
+                        </div>
+                        <button 
+                          type="button"
+                          onClick={() => removeCustomField(index)}
+                          className="p-2 text-forge-text-dim hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[9px] text-forge-text-dim italic">No custom fields defined. Add them for metadata like duration, level, or credentials.</p>
+                )}
               </div>
 
               <div className="pt-6 flex justify-end gap-4">
